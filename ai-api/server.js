@@ -84,4 +84,39 @@ app.post("/api/takeoff", (req,res,next)=>{ if (!process.env.AI_ACCESS_CODE) retu
  finally{if(fileId){try{await client.files.delete(fileId)}catch(e){console.error("cleanup",e.message)}}}
 });
 
+
+app.post("/api/boq-check", (req,res,next)=>{ if (!process.env.AI_ACCESS_CODE) return res.status(503).json({error:"AI_ACCESS_CODE не настроен на сервере."}); if (req.get("X-Audit-Code") !== process.env.AI_ACCESS_CODE) return res.status(401).json({error:"Неверный код доступа."}); next(); }, upload.array("files",12), async (req,res)=>{
+ if(!process.env.OPENAI_API_KEY)return res.status(503).json({error:"OPENAI_API_KEY не настроен."});
+ const files=req.files||[];if(!files.length)return res.status(400).json({error:"Прикрепите ТЗ и/или рабочую документацию."});
+ const total=files.reduce((s,f)=>s+f.size,0);if(total>50*1024*1024)return res.status(413).json({error:"Общий размер файлов превышает 50 МБ."});
+ const unsupported=files.filter(f=>!allowed.has(require("path").extname(f.originalname).toLowerCase()));if(unsupported.length)return res.status(415).json({error:"Неподдерживаемые форматы: "+unsupported.map(f=>f.originalname).join(", ")+". DWG/DXF экспортируйте в PDF."});
+ let boq;try{boq=JSON.parse(req.body.boq||"[]")}catch{return res.status(400).json({error:"Не удалось прочитать ведомость объёмов."})}
+ if(!Array.isArray(boq)||!boq.length)return res.status(400).json({error:"Нет подтверждённых позиций ВОР."});
+ if(boq.length>500)return res.status(413).json({error:"Слишком много позиций ВОР для одной проверки (максимум 500)."});
+ const client=new OpenAI({apiKey:process.env.OPENAI_API_KEY}),uploaded=[];
+ const prompt=`Ты — независимый инженер ПТО/сметчик. Проведи документальную проверку ведомости объёмов работ (ВОР) против приложенных ТЗ и рабочей документации (РД). ВОР сформирована из обмеров PDF, подтверждённых инженером. Это исходные данные для проверки, а не доказательство соответствия проекту.
+СТРОГИЕ ПРАВИЛА:
+1. Используй только сведения из приложенных документов и переданной ВОР. Не выдумывай листы, оси, размеры, пункты, толщины, марки и количества.
+2. Для каждой позиции ВОР проверь назначение работ, зону/помещение/оси, единицы, объём и размерные цепи, толщины/слои/марки материалов, проёмы, вычеты, рампы, примыкания, швы, каналы и иные элементы, если они относятся к предмету работ.
+3. Проверь полноту ВОР относительно ТЗ/РД: выявляй только работы, прямо предусмотренные документами и отсутствующие в ВОР. Не выводи необходимость работ из общих строительных практик.
+4. Для каждого замечания укажи точный документ, лист/страницу/пункт/позицию/спецификацию и исходные значения. Если точная ссылка недоступна, прямо напиши, что локализация не установлена.
+5. Разделяй подтверждённое несоответствие (confirmed), вероятный риск (probable) и вопрос (question). Не называй несоответствие подтверждённым, если чертёж нечитаем, лист отсутствует или размеры нельзя однозначно сопоставить.
+6. Сравнивай одинаковые единицы и одинаковые границы измерения. Показывай расчёт расхождения и единицы, если возможно.
+7. Не изменяй ВОР автоматически. Дай рекомендации, требующие решения инженера.
+8. Фиксируй противоречия между ТЗ, планами, разрезами и спецификациями. Указывай приоритет документа только если он прямо установлен договором/ТЗ.
+9. Учитывай редакцию и дату документа, если указаны.
+10. Если приложено только ТЗ без комплектной РД, отметь, что проверка по РД не выполнена, и перечисли конкретные отсутствующие разделы/листы.
+УКАЗАНИЯ ПОЛЬЗОВАТЕЛЯ: ${req.body.task||"Полная проверка ВОР по приложенным ТЗ и РД."}
+ВОР:
+${JSON.stringify(boq)}
+Верни ТОЛЬКО JSON с ключами summary, documents_reviewed (массив), findings (массив), missing_inputs (массив), checks_not_performed (массив). Каждый finding: severity (critical/high/medium/low/info), type (quantity_over/quantity_under/omission/specification/coordination/unit/clarification), title, boq_item, evidence, facts, calculation, recommendation, confidence (0..1), status (confirmed/probable/question). Не придумывай точные объёмы при недостатке информации.`;
+ try{
+  const input=[{type:"input_text",text:prompt}];
+  for(const f of files){const up=await client.files.create({file:await toFile(f.buffer,f.originalname,{type:f.mimetype}),purpose:"user_data"});uploaded.push(up.id);input.push({type:"input_file",file_id:up.id});}
+  const response=await client.responses.create({model:process.env.OPENAI_MODEL||"gpt-4.1",input:[{role:"user",content:input}],text:{format:{type:"json_object"}},max_output_tokens:14000});
+  const result=JSON.parse(response.output_text);res.json({ok:true,model:process.env.OPENAI_MODEL||"gpt-4.1",result});
+ }catch(e){console.error("boq check error",e);res.status(502).json({error:"Ошибка проверки ВОР: "+(e.message||"неизвестная ошибка")});}
+ finally{for(const id of uploaded){try{await client.files.delete(id)}catch(e){console.error("cleanup",e.message)}}}
+});
+
 app.listen(PORT, "0.0.0.0", () => console.log("STK LEADER PRO AI listening on " + PORT));
