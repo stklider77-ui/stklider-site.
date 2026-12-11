@@ -40,7 +40,7 @@
 <div class="panel" style="margin-top:14px;background:#101d30;border-color:#31506f"><div class="panelhead"><div><h2>Цены закупки и стоимость материалов</h2><p>Цены редактируемые. Измените их под регион, поставщика, условия оплаты и дату прайса.</p></div><span class="tag">PRICE BOOK</span></div>
 <div class="pricegrid">
 <div class="field"><label>Бетон · ₽/м³</label><input id="priceConcrete" type="number" min="0" step="1" value="6850" oninput="calcMaterials()"><small class="muted">М350, Москва / МО; без доставки</small></div>
-<div class="field"><label>MASTERTOP 450 · ₽/кг</label><input id="priceTopping" type="number" min="0" step="0.01" value="79.67" oninput="calcMaterials()"><small class="muted">MASTERTOP 450, мешок 30 кг</small></div>
+<div class="field"><label>MASTERTOP 450 · ₽/кг</label><input id="priceTopping" type="number" min="0" step="0.01" value="79.67" oninput="calcMaterials()"><small class="muted">MASTERTOP 450, цена пересчитана на кг из мешка 30 кг; закупка округляется до целых мешков</small></div>
 <div class="field"><label>MASTERKURE · ₽/л концентрата</label><input id="priceCure" type="number" min="0" step="0.01" value="0" oninput="calcMaterials()"><small class="muted">Нет подтверждённой цены</small></div>
 <div class="field"><label>Плёнка · ₽/м²</label><input id="priceFilm" type="number" min="0" step="0.01" value="0" oninput="calcMaterials()"><small class="muted">Заполнить по прайсу</small></div>
 <div class="field"><label>Герметик · ₽/л</label><input id="priceSealant" type="number" min="0" step="0.01" value="0" oninput="calcMaterials()"><small class="muted">Зависит от типа и фасовки</small></div>
@@ -103,7 +103,7 @@ function calcMaterials(){
  const concrete=area*thick/1000*(1+concWaste/100), topping=area*topRate*(1+topWaste/100), bags=bag>0?Math.ceil(topping/bag):0;
  const film=area*2*1.10, cureMix=area*0.08, cureProduct=cureMix/9, cureWater=cureMix*8/9;
  const sealant=joint*5*(thick/3)/1000*1.10;
- const costs={concrete:concrete*val('priceConcrete'),topping:topping*val('priceTopping'),cure:cureProduct*val('priceCure'),film:film*val('priceFilm'),sealant:sealant*val('priceSealant'),delivery:val('priceDelivery')};
+ const costs={concrete:concrete*val('priceConcrete'),topping:bags*bag*val('priceTopping'),cure:cureProduct*val('priceCure'),film:film*val('priceFilm'),sealant:sealant*val('priceSealant'),delivery:val('priceDelivery')};
  const total=Object.values(costs).reduce((a,b)=>a+b,0),set=(id,v,u,d=2)=>document.getElementById(id).textContent=v.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d})+' '+u;
  set('outConcrete',concrete,'м³');set('outTopping',topping,'кг');set('outBags',bags,'шт.',0);set('outFilm',film,'м²');set('outCureMix',cureMix,'л');set('outCureProd',cureProduct,'л');set('outCureWater',cureWater,'л');set('outSealant',sealant,'л');
  const rub=v=>'₽ '+v.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
