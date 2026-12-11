@@ -41,7 +41,7 @@ app.post("/api/audit", (req,res,next)=>{ if (!process.env.AI_ACCESS_CODE) return
     for (const f of files) {
       const file = await client.files.create({ file: await toFile(f.buffer, f.originalname, { type: f.mimetype }), purpose: "user_data" });
       uploaded.push(file.id);
-      input.push({ type: "input_file", file_id: file.id, detail: "high" });
+      input.push({ type: "input_file", file_id: file.id });
     }
     const response = await client.responses.create({
       model: process.env.OPENAI_MODEL || "gpt-4.1",
