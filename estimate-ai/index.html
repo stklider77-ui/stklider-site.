@@ -99,7 +99,7 @@ function importApprovedBOQToEstimate(){
  const imported=items.filter(x=>x.boqSource).length;
  if(imported&&!confirm('В смете уже есть '+imported+' строк из ВОР. Заменить их актуальной утверждённой ведомостью?'))return;
  items=items.filter(x=>!x.boqSource);
- source.forEach(x=>items.push({name:x.work,unit:x.unit,qty:x.quantity,price:0,boqSource:true,boqEvidence:'Лист '+x.page+' — '+x.source,resources:[]}));
+ source.forEach(x=>items.push({name:x.work,unit:x.unit,qty:x.quantity,price:0,boqSource:true,boqEvidence:'Лист '+x.page+' — '+x.source,resources:[{type:'material',name:'Указать материал',unit:'ед.',norm:0,price:0},{type:'labor',name:'Трудозатраты по работе',unit:'чел.-ч',norm:0,price:0},{type:'equipment',name:'Строительная техника',unit:'маш.-ч',norm:0,price:0}],resourcesOpen:false}));
  document.getElementById('boqEstimateStatus').textContent='Импортировано '+source.length+' позиций утверждённой ВОР. Для каждой позиции добавьте материалы, труд и технику и заполните нормы/цены. Объёмы перенесены без изменения.';
  draw();go('estimate');saveEstimateSilently();
 }
