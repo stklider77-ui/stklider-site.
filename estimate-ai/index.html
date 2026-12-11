@@ -199,7 +199,7 @@ function importApprovedBOQToEstimate(){
 }
 function addWorkDays(date,count,week,includeWeekend){let d=new Date(date+'T12:00:00');let added=0,guard=0;while(added<count&&guard<5000){d.setDate(d.getDate()+1);guard++;if(includeWeekend||((d.getDay()!==0)&&(d.getDay()!==6)&&week>=5)||((d.getDay()!==0)&&week>=6)||((d.getDay()!==0)&&(d.getDay()<=week&&week<5)))added++}return d}
 function fmtDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function calcLineDirect(it){return (it.resources||[]).reduce((a,r)=>a+(Number(it.qty)||0)*(Number(r.norm)||0)*(Number(r.price)||0),0)}
+function calcLineDirect(it){return (it.resources||[]).length?(it.resources||[]).reduce((a,r)=>a+(Number(it.qty)||0)*(Number(r.norm)||0)*(Number(r.price)||0),0):(Number(it.qty)||0)*(Number(it.price)||0)}
 function calculateEstimateCostSchedule(){
  if(!items.length){alert('В смете нет позиций.');return}
  const start=document.getElementById('costScheduleStart').value||fmtDate(new Date()),week=Math.max(1,Math.min(7,Number(document.getElementById('costScheduleWeek').value)||5)),include=document.getElementById('costScheduleWeekend').value==='include',method=document.getElementById('costScheduleMethod').value;
@@ -211,8 +211,8 @@ function calculateEstimateCostSchedule(){
  it.schedule={...sc,startDate:begin,productivity:rate,people,shifts,days,endDate:end};
  return {index:i,name:it.name,unit:it.unit,qty,rate,people,days,start:begin,end,direct,overhead:0,profit:0,reserve:0,vat:0,total:0,cats,unknown,resources:resources.map(r=>({...r}))}
  });
- const directTotal=tasks.reduce((a,t)=>a+t.direct,0),overPct=(Number(document.getElementById('overhead').value)||0)/100,profitPct=(Number(document.getElementById('profit').value)||0)/100,reservePct=(Number(document.getElementById('reserve').value)||0)/100,vatPct=(Number(document.getElementById('vat').value)||0)/100;
- tasks.forEach(t=>{const share=directTotal?t.direct/directTotal:0;t.overhead=directTotal*t.overPct||0;t.overhead=directTotal*overPct*share;t.profit=(directTotal+tasks.reduce((a,x)=>a+x.overhead,0))*profitPct*share;t.reserve=(directTotal+tasks.reduce((a,x)=>a+x.overhead+x.profit,0))*reservePct*share;t.vat=(t.direct+t.overhead+t.profit+t.reserve)*vatPct;t.total=t.direct+t.overhead+t.profit+t.reserve+t.vat});
+ const directTotal=tasks.reduce((a,t)=>a+t.direct,0),overPct=(Number(document.getElementById('overhead').value)||0)/100,profitPct=(Number(document.getElementById('profit').value)||0)/100,reservePct=(Number(document.getElementById('reserve').value)||0)/100,vatPct=(Number(document.getElementById('vat').value)||0)/100,overTotal=directTotal*overPct,profitTotal=(directTotal+overTotal)*profitPct,reserveTotal=(directTotal+overTotal+profitTotal)*reservePct;
+ tasks.forEach(t=>{const share=directTotal?t.direct/directTotal:0;t.overhead=overTotal*share;t.profit=profitTotal*share;t.reserve=reserveTotal*share;t.vat=(t.direct+t.overhead+t.profit+t.reserve)*vatPct;t.total=t.direct+t.overhead+t.profit+t.reserve+t.vat});
  const daily=new Map();const add=(date,cat,amount)=>{if(!daily.has(date))daily.set(date,{date,material:0,labor:0,equipment:0,overhead:0,profit:0,reserve:0,vat:0,total:0});daily.get(date)[cat]+=amount;daily.get(date).total+=amount};
  tasks.forEach(t=>{if(!t.days){return}const dates=[];let d=new Date(t.start+'T12:00:00');while(fmtDate(d)<=t.end){if(include||(d.getDay()!==0&&d.getDay()!==6&&((week>=6&&d.getDay()!==0)||(week<6&&d.getDay()<=week))))dates.push(fmtDate(d));d.setDate(d.getDate()+1)}
  const n=Math.max(1,dates.length);dates.forEach((date,di)=>{['material','labor','equipment'].forEach(cat=>{const value=method==='materials_early'&&cat==='material'?(di===0?t.cats.material:0):t.cats[cat]/n;add(date,cat,value)});['overhead','profit','reserve','vat'].forEach(cat=>add(date,cat,t[cat]/n))})});
