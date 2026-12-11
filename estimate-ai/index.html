@@ -424,20 +424,6 @@ function addFiles(files){[...files].forEach(f=>uploaded.push(f.name+' · '+(f.si
 function exportCSV(){const lines=[['№','Наименование','Ед.','Количество','Цена за ед.','Сумма'],...items.map((x,i)=>[i+1,x.name,x.unit,x.qty,x.price,(x.qty*x.price).toFixed(2)])];const csv='\ufeff'+lines.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='STK-LEADER-PRO-smeta.csv';a.click();URL.revokeObjectURL(a.href)}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));document.getElementById('libraryRows').innerHTML=resources.map((r,i)=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+fmt(r[2])+'</td><td><button class="secondary" onclick="items.push({name:'+JSON.stringify(r[0])+',unit:'+JSON.stringify(r[1])+',qty:1,price:'+r[2]+'});draw();go(\'estimate\')">Добавить</button></td></tr>').join('');load();draw();renderProcurement();renderTechCards();['project','client'].forEach(k=>document.getElementById(k).addEventListener('input',calc));
 
-// Структурированная ведомость по загруженному ТЗ. Цены по умолчанию нулевые — не подменяем ими коммерческие предложения.
-const gorskaya1=[
-{name:'Бетонный пол с упрочнённым топпингом, переменная толщина до 100 мм; рампы — шероховатая затирка под диск',unit:'м²',qty:4036.02,price:0},
-{name:'Бетонный пол с топпингом до 100 мм с засыпкой керамзитового гравия t=150 мм',unit:'м²',qty:593.80,price:0},
-{name:'Лоток Gidrolica Standart Plus ЛВ-10.14,5.06 с металлической крышкой',unit:'м',qty:252.76,price:0},
-{name:'Лоток Gidrolica Standart Plus ЛВ-20.24,6.10 с металлической крышкой',unit:'м',qty:19.15,price:0},
-{name:'Труба ВГП оцинкованная 50×3,5 с переходом на лоток',unit:'м',qty:6.52,price:0},
-{name:'Профиль деформационного шва ДШ-НС 210/0',unit:'м',qty:181.68,price:0}
-];
-const gorskaya2=[
-{name:'Эпоксидное покрытие пола толщиной 3 мм, цвет RAL, включая подготовку и шлифовку плиты',unit:'м²',qty:67.75,price:0},
-{name:'Шлифовка поверхности фундаментной плиты с окраской Tikkurila Betolux',unit:'м²',qty:107.31,price:0}
-];
-
 const toppingNorms={'100':{min:3,max:8,default:5.5},'450':{min:5,max:10,default:7.5},'200':{min:4,max:10,default:7},'201':{min:7,max:9,default:8}};
 function setTopRate(){const n=toppingNorms[document.getElementById('matTopType').value];document.getElementById('matTopRate').value=n.default;calcMaterials()}
 function calcMaterials(){
@@ -453,9 +439,5 @@ function calcMaterials(){
  Object.entries(costs).forEach(([k,v])=>document.getElementById('cost'+k[0].toUpperCase()+k.slice(1)).textContent=rub(v));
  document.getElementById('costMaterialsTotal').textContent=rub(total);
 }
-function drawGorskaya(){[['gorskayaOne',gorskaya1,1],['gorskayaTwo',gorskaya2,2]].forEach(([id,data,n])=>{const tb=document.getElementById(id);tb.innerHTML='';data.forEach((x,i)=>{const tr=document.createElement('tr');tr.innerHTML='<td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+x.unit+'</td><td>'+x.qty.toLocaleString('ru-RU')+'</td><td><input class="num" type="number" min="0" step="0.01" value="'+x.price+'" aria-label="Цена за единицу" oninput="gorskayaPrice('+n+','+i+',this.value)"></td><td class="sum" id="gSum'+n+'_'+i+'">'+fmt(x.qty*x.price)+'</td>';tb.appendChild(tr)});});calcGorskaya()}
-function gorskayaPrice(n,i,v){(n===1?gorskaya1:gorskaya2)[i].price=Math.max(0,Number(v)||0);calcGorskaya()}
-function calcGorskaya(){[gorskaya1,gorskaya2].forEach((a,n)=>a.forEach((x,i)=>{const e=document.getElementById('gSum'+(n+1)+'_'+i);if(e)e.textContent=fmt(x.qty*x.price)}));document.getElementById('gorskayaTotal1').textContent=fmt(gorskaya1.reduce((s,x)=>s+x.qty*x.price,0));document.getElementById('gorskayaTotal2').textContent=fmt(gorskaya2.reduce((s,x)=>s+x.qty*x.price,0))}
-function exportBrief(){let rows=[['Смета','№','Наименование','Ед.','Количество','Цена за ед., руб.','Сумма, руб.']];[gorskaya1,gorskaya2].forEach((a,n)=>a.forEach((x,i)=>rows.push([n+1,i+1,x.name,x.unit,x.qty,x.price,(x.qty*x.price).toFixed(2)])));const csv='\\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='STK-Gorskaya-two-estimates.csv';a.click();URL.revokeObjectURL(a.href)}
-// Данные конкретного заказчика не загружаются в общий интерфейс.
+
 </script></body></html>
