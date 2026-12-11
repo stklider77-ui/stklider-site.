@@ -58,6 +58,20 @@ app.post("/api/procurement/prices",async(req,res)=>{
  res.json({ok:true,region:"Москва и Московская область",fetchedAt:new Date().toISOString(),cacheMinutes:30,results:result,disclaimer:"Публичные цены с сайтов поставщиков. Цена может не включать доставку, разгрузку, сезонные добавки или оптовую скидку. Перед заказом подтвердите наличие, НДС, адрес доставки и итоговую стоимость у поставщика."})
 });
 
+
+app.post("/api/procurement/recommend",async(req,res)=>{
+ if(!process.env.OPENAI_API_KEY)return res.status(503).json({error:"OPENAI_API_KEY не настроен."});
+ const items=req.body&&req.body.items;
+ if(!Array.isArray(items)||!items.length)return res.status(400).json({error:"Нет предложений."});
+ if(items.length>100)return res.status(413).json({error:"Максимум 100 материалов."});
+ const prompt="Сравни предложения поставщиков для строительных закупок. Используй только предоставленные факты. Не выдумывай качество, сертификаты, наличие, репутацию, сроки или историю. Неизвестное обозначай как не подтверждено и не начисляй положительные баллы. Веса: цена 30%, срок и доставка 25%, подтвержденное качество 20%, надежность по фактам 15%, полнота данных 10%. Не выбирай победителя при критичных пробелах. Рассчитай полную стоимость только из известной цены, количества и явно указанной доставки. Верни JSON {summary,items:[{material,unit,recommendation,status,confidence,score,explanation,criteria:{price,delivery,quality,reliability,dataCompleteness},ranked:[{supplier,score,totalCost,risks,missingEvidence}],checksBeforeOrder}]}. Статусы recommended, conditional, insufficient_data, no_quotes. Рекомендация предварительная.";
+ const client=new OpenAI({apiKey:process.env.OPENAI_API_KEY});
+ try{
+ const response=await client.responses.create({model:process.env.OPENAI_MODEL||"gpt-4.1",input:[{role:"user",content:[{type:"input_text",text:prompt+"\nДАННЫЕ:\n"+JSON.stringify(items)}]}],text:{format:{type:"json_object"}},max_output_tokens:9000});
+ res.json({ok:true,result:JSON.parse(response.output_text),disclaimer:"AI анализирует только переданные данные; репутация и качество не проверяются независимо."});
+ }catch(e){console.error("supplier AI",e);res.status(502).json({error:"AI-анализ не выполнен: "+e.message});}
+});
+
 app.post("/api/audit", (req,res,next)=>{ if (!process.env.AI_ACCESS_CODE) return res.status(503).json({error:"Администратор ещё не настроил AI_ACCESS_CODE на сервере."}); if (req.get("X-Audit-Code") !== process.env.AI_ACCESS_CODE) return res.status(401).json({error:"Неверный код доступа."}); next(); }, upload.array("files", 12), async (req, res) => {
   if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: "AI не подключён: добавьте OPENAI_API_KEY в Environment сервера STK LEADER PRO AI." });
   const files = req.files || [];
