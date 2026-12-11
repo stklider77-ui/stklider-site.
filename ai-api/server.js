@@ -26,6 +26,36 @@ const instructions = `Ты — ведущий инженер-сметчик и �
 9) Если чертёж нечитаем, масштаб не указан или нет привязки — не делай точный обмер, укажи ограничение.
 10) В конце дай резюме, список недостающих документов и приоритеты проверки.
 Ответ только JSON с ключами summary, documents_reviewed, findings, missing_inputs, checks_not_performed. findings — массив объектов с keys: severity (critical/high/medium/low/info), type (quantity_over/quantity_under/omission/rate/arithmetic/duplicate/specification/coordination/clarification), title, evidence (строгое указание источника), facts, calculation, impact_rub, confidence (0..1), recommendation, status (confirmed/probable/question). Если суммы нет — impact_rub=null.`;
+
+const procurementPriceSources = [
+ {id:"beton-fenix",name:"Феникс Бетон",url:"https://beton-fenix.ru/price/",type:"concrete",note:"Прайс на сайте; доставка рассчитывается отдельно."},
+ {id:"betondelivery",name:"БетонДоставка",url:"https://betondelivery.ru/",type:"concrete",note:"Опубликованная цена без доставки."},
+ {id:"komplexbeton",name:"КомплексБетон",url:"https://komplexbeton.ru/price.html",type:"concrete",note:"На странице указано: цены с НДС, доставка отдельно."},
+ {id:"rbubeton",name:"РБУБЕТОН.РУ",url:"https://rbubeton.ru/",type:"concrete",note:"Прайс производителя; условия и доставку уточнить."},
+ {id:"stroyline",name:"Стройлайн",url:"https://stroyline.su/master-builders-solutions-basf/",type:"mastertop",note:"Каталог Master Builders Solutions; наличие/доставку уточнить."}
+];
+const procurementCache=new Map();
+function htmlText(v){return String(v||"").replace(/<script[\\s\\S]*?<\\/script>/gi," ").replace(/<style[\\s\\S]*?<\\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&mdash;|&ndash;/gi,"-").replace(/\\s+/g," ").trim()}
+function priceFromText(t){const m=[...String(t).matchAll(/(?:₽|руб\\.?|р\\.?)(?:\\s*)?([0-9][0-9\\s\\u00a0]*(?:[.,][0-9]{1,2})?)|([0-9][0-9\\s\\u00a0]*(?:[.,][0-9]{1,2})?)\\s*(?:₽|руб\\.?|р\\.?)/gi)];for(const x of m){const raw=(x[1]||x[2]||"").replace(/[\\s\\u00a0]/g,"").replace(",",".");const n=Number(raw);if(n>=100&&n<=10000000)return n}return null}
+function rowTexts(html){const rows=[...String(html).matchAll(/<(?:tr|li)[^>]*>([\\s\\S]*?)<\\/(?:tr|li)>/gi)].map(x=>htmlText(x[1])).filter(Boolean);return rows.length?rows:htmlText(html).split(/(?=М\\s?\\d{2,4}|MasterTop)/i).filter(Boolean)}
+function findConcreteQuote(html,material){
+ const m=String(material).match(/м\\s?(100|150|200|250|300|350|400|450|500|550|600)|в\\s?(7\\.5|10|12\\.5|15|20|22\\.5|25|30|35|40)/i);if(!m)return null;
+ const grade=m[1]||({"7.5":"100","10":"150","12.5":"150","15":"200","20":"250","22.5":"300","25":"350","30":"400","35":"450","40":"550"}[m[2]]);
+ const rows=rowTexts(html),row=rows.find(x=>new RegExp("(?:м\\s?"+grade+"\\b|в\\s?"+({"100":"7\\.5","150":"10|12\\.5","200":"15","250":"20","300":"22\\.5","350":"25","400":"30","450":"35","550":"40"}[grade]||"")+"\\b)","i").test(x));
+ if(row){const price=priceFromText(row);if(price)return {price,matched:row.slice(0,240)}}
+ const text=htmlText(html),re=new RegExp("(?:м\\s?"+grade+"\\b|в\\s?"+({"100":"7\\.5","150":"10|12\\.5","200":"15","250":"20","300":"22\\.5","350":"25","400":"30","450":"35","550":"40"}[grade]||"")+"\\b)","i"),hit=re.exec(text);if(hit){const ctx=text.slice(Math.max(0,hit.index-50),hit.index+180),price=priceFromText(ctx);if(price)return {price,matched:ctx.slice(0,240)}}return null
+}
+function findMastertopQuote(html,material){const rows=rowTexts(html),row=rows.find(x=>/master\\s?top\\s?450/i.test(x));if(row){const price=priceFromText(row);if(price)return {price,matched:row.slice(0,240)}}const text=htmlText(html),i=text.search(/master\\s?top\\s?450/i);if(i>=0){const ctx=text.slice(Math.max(0,i-80),i+240),price=priceFromText(ctx);if(price)return {price,matched:ctx.slice(0,240)}}return null}
+async function fetchProcurementSource(source,material){
+ const cacheKey=source.id+"|"+material.name.toLowerCase(),cached=procurementCache.get(cacheKey);if(cached&&Date.now()-cached.time<30*60*1000)return cached.value;
+ try{const response=await fetch(source.url,{headers:{"User-Agent":"Mozilla/5.0 (compatible; STKLeaderPriceBot/1.0; +https://stk-leader-pro-estimate-ai.onrender.com)","Accept":"text/html,application/xhtml+xml"}});if(!response.ok)throw new Error("HTTP "+response.status);const html=await response.text();const hit=source.type==="concrete"?findConcreteQuote(html,material.name):findMastertopQuote(html,material.name);const value=hit?{supplier:source.name,source:source.url,price:hit.price,unit:source.type==="concrete"?"м³":"шт.",currency:"RUB",fetchedAt:new Date().toISOString(),status:"published",evidence:hit.matched,note:source.note}:{supplier:source.name,source:source.url,fetchedAt:new Date().toISOString(),status:"not_found",note:"На странице не удалось надёжно извлечь цену для точного совпадения. Запросите предложение у поставщика."};procurementCache.set(cacheKey,{time:Date.now(),value});return value}catch(e){const value={supplier:source.name,source:source.url,fetchedAt:new Date().toISOString(),status:"unavailable",note:"Источник временно недоступен: "+e.message};return value}
+}
+app.post("/api/procurement/prices",async(req,res)=>{
+ const materials=req.body&&req.body.materials;if(!Array.isArray(materials)||!materials.length)return res.status(400).json({error:"Передайте список материалов."});if(materials.length>50)return res.status(413).json({error:"Максимум 50 материалов за запрос."});
+ const result=[];for(const raw of materials){const name=String(raw&&raw.name||"").trim().slice(0,180),unit=String(raw&&raw.unit||"").trim().slice(0,20);if(!name)continue;let sources=[];if(/бетон|м\\s?(100|150|200|250|300|350|400|450|500|550|600)|в\\s?(7\\.5|10|12\\.5|15|20|22\\.5|25|30|35|40)/i.test(name))sources=procurementPriceSources.filter(x=>x.type==="concrete");if(/master\\s?top\\s?450/i.test(name))sources=procurementPriceSources.filter(x=>x.type==="mastertop");const quotes=await Promise.all(sources.map(src=>fetchProcurementSource(src,{name,unit})));result.push({name,unit,quotes})}
+ res.json({ok:true,region:"Москва и Московская область",fetchedAt:new Date().toISOString(),cacheMinutes:30,results:result,disclaimer:"Публичные цены с сайтов поставщиков. Цена может не включать доставку, разгрузку, сезонные добавки или оптовую скидку. Перед заказом подтвердите наличие, НДС, адрес доставки и итоговую стоимость у поставщика."})
+});
+
 app.post("/api/audit", (req,res,next)=>{ if (!process.env.AI_ACCESS_CODE) return res.status(503).json({error:"Администратор ещё не настроил AI_ACCESS_CODE на сервере."}); if (req.get("X-Audit-Code") !== process.env.AI_ACCESS_CODE) return res.status(401).json({error:"Неверный код доступа."}); next(); }, upload.array("files", 12), async (req, res) => {
   if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: "AI не подключён: добавьте OPENAI_API_KEY в Environment сервера STK LEADER PRO AI." });
   const files = req.files || [];
