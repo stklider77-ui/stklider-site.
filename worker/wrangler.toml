@@ -9,4 +9,3 @@ database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
 [vars]
 SITE_ORIGIN = "https://stklider.site"
-ADMIN_EMAIL = "REPLACE_WITH_YOUR_EMAIL"
