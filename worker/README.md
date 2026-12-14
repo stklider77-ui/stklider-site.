@@ -7,7 +7,7 @@ Backend is intentionally separate from the static company website and from STK L
 2. Install Wrangler locally: `npm install -g wrangler`, then `wrangler login`.
 3. From this directory create the D1 database: `wrangler d1 create stk-leader-reviews`. Put the returned database_id into wrangler.toml.
 4. Initialize schema: `wrangler d1 execute stk-leader-reviews --remote --file=schema.sql`.
-5. Set the private administrator identity as a Worker secret: `wrangler secret put ADMIN_EMAIL` (enter your email when prompted), then deploy: `wrangler deploy`.
+5. Set the administrator identity as a private Worker secret: run `wrangler secret put ADMIN_EMAIL` and enter `stk-lider@list.ru` when prompted. Never place this email in public website code or `[vars]`. Then deploy: `wrangler deploy`.
 6. In Cloudflare Workers & Pages > stk-leader-reviews > Settings/Access, protect the Worker paths `/admin*` and `/api/admin/*` with Cloudflare Access. Use One-time PIN and an allow policy containing only your own email. Do not protect public `/api/reviews`.
 7. Set the Worker public URL in `reviews.html` as `data-api-base` (see integration note below), then publish the updated static site.
 
