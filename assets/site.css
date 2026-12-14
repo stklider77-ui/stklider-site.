@@ -49,3 +49,6 @@ header{position:sticky;top:0;z-index:5;background:#10161c;color:#fff;border-bott
 .page-links a:hover{border-color:var(--orange)}
 @media(max-width:900px){.content-grid{grid-template-columns:1fr 1fr}.nav{flex-wrap:wrap;padding:12px 0}nav{order:3;flex-wrap:wrap;gap:12px;width:100%}.brand{min-width:0}.contacts-top{margin-left:auto}}
 @media(max-width:600px){.content-grid{grid-template-columns:1fr}.page-hero{padding:48px 0}.page-hero p{font-size:16px}.content-section{padding:42px 0}.brand b{font-size:20px}}
+
+/* Site forms */
+.review-form{display:grid;gap:14px;max-width:760px;margin-top:22px}.review-form label{display:grid;gap:7px;font-weight:700;color:#263039}.review-form input,.review-form select,.review-form textarea{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #cbd1d5;border-radius:7px;font:inherit;color:#151b20;background:#fff}.review-form input:focus,.review-form select:focus,.review-form textarea:focus{outline:2px solid #f5a000;border-color:#f5a000}.review-form .consent{display:flex;align-items:flex-start;gap:10px;font-weight:400;line-height:1.5}.review-form .consent input{width:auto;margin-top:4px}.review-form .cta{border:0;cursor:pointer;width:100%;font:inherit;font-weight:700}.form-status{min-height:20px;font-size:14px;line-height:1.5;color:#187545}
