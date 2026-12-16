@@ -13,3 +13,6 @@ header{position:sticky;top:0;z-index:5;background:#10161c;color:#fff;border-bott
 
 /* Footer map link */
 .foot a[href*="yandex.ru/maps"]{color:#f5a000;text-decoration:underline;text-underline-offset:3px}
+
+/* Callback form and contacts-page map */
+.callback-section{padding:42px 0;background:#f2f5f6}.callback-panel{display:grid;grid-template-columns:1fr minmax(260px,.8fr);gap:28px;align-items:center;background:#fff;border:1px solid #e3e8eb;border-radius:12px;padding:26px}.callback-panel h2{margin:8px 0 10px;color:#17232b}.callback-panel p{color:#65717a;line-height:1.6}.call-form{display:grid;gap:12px}.call-form label{font-weight:700;color:#17232b}.call-form select{width:100%;padding:13px;border:1px solid #ccd4d9;border-radius:7px;background:#fff;font:inherit}.call-form .cta{display:block;width:100%;text-align:center;border:0;cursor:pointer;font:inherit;font-weight:700}.form-hint{font-size:12px;margin:0!important}.footer-map{width:100%;margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.16)}.footer-map-heading{font-size:13px;font-weight:800;color:#fff;margin-bottom:10px}.footer-map iframe{display:block;width:100%;height:220px;border:0;border-radius:8px;background:#202a31}@media(max-width:700px){.callback-panel{grid-template-columns:1fr;padding:20px}.footer-map iframe{height:190px}}
