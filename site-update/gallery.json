@@ -1,0 +1,76 @@
+{
+  "photos": [
+    {
+      "file": "01-trowel-machine.png",
+      "url": "https://static.wixstatic.com/media/463ad1_a269a4281daf4ee8b8b9562069398773~mv2.png",
+      "alt": "Двухроторная затирочная машина для бетонных полов",
+      "caption": "Техника для устройства бетонных полов"
+    },
+    {
+      "file": "02-finished-concrete.png",
+      "url": "https://static.wixstatic.com/media/463ad1_c5fe7ae93d804244870bffab44d28e9a~mv2.png",
+      "alt": "Готовое бетонное покрытие в промышленном помещении",
+      "caption": "Финишная обработка бетонного покрытия"
+    },
+    {
+      "file": "03-project-floor.webp",
+      "url": "https://static.wixstatic.com/media/463ad1_946e2d43b39f4178b90ba36dea3b943d~mv2.webp",
+      "alt": "Бетонный пол на объекте",
+      "caption": "Бетонный пол на объекте"
+    },
+    {
+      "file": "04-underground-parking.webp",
+      "url": "https://static.wixstatic.com/media/463ad1_acee32b00d8141e2b6ed0df1ab2e2054~mv2.webp",
+      "alt": "Подземный паркинг с бетонным покрытием и разметкой",
+      "caption": "Подземный паркинг"
+    },
+    {
+      "file": "05-power-trowel.webp",
+      "url": "https://static.wixstatic.com/media/463ad1_58050c40fb0d47bb8c71f6a5559ef188~mv2.webp",
+      "alt": "Двухроторная затирочная машина на строительной площадке",
+      "caption": "Двухроторная затирочная машина"
+    },
+    {
+      "file": "06-industrial-interior.png",
+      "url": "https://static.wixstatic.com/media/463ad1_95128695afaa47dfaea4dae5e53d9d62~mv2.png",
+      "alt": "Интерьер промышленного помещения с бетонным полом",
+      "caption": "Промышленное помещение"
+    },
+    {
+      "file": "07-warehouse-floor.webp",
+      "url": "https://static.wixstatic.com/media/463ad1_613f0c54edc24cd7ba841b06677670e2~mv2.webp",
+      "alt": "Современный склад с бетонным полом",
+      "caption": "Склад с бетонным полом"
+    },
+    {
+      "file": "08-parking-garage.png",
+      "url": "https://static.wixstatic.com/media/463ad1_3fcedf0dd1ba46b4bd23a3ba63cdfa9c~mv2.png",
+      "alt": "Современный подземный паркинг с разметкой",
+      "caption": "Паркинг с разметкой"
+    },
+    {
+      "file": "09-floor-detail.webp",
+      "url": "https://static.wixstatic.com/media/463ad1_eece2f7a77704d14a174bfba32dc266f~mv2.webp",
+      "alt": "Деталь бетонного пола на строительном объекте",
+      "caption": "Бетонное покрытие"
+    },
+    {
+      "file": "10-industrial-floor.png",
+      "url": "https://static.wixstatic.com/media/463ad1_81e648cdd45947b7902155debdadba3d~mv2.png",
+      "alt": "Устройство промышленного бетонного пола",
+      "caption": "Устройство промышленного пола"
+    },
+    {
+      "file": "11-floor-equipment.webp",
+      "url": "https://static.wixstatic.com/media/463ad1_fc652b11e93a4482b20cc3e8dfdf3d92~mv2.webp",
+      "alt": "Коллаж оборудования для обработки бетонных полов",
+      "caption": "Оборудование для обработки полов"
+    },
+    {
+      "file": "12-concrete-equipment.webp",
+      "url": "https://static.wixstatic.com/media/463ad1_8892a447130b479ca05205dbd1c36810~mv2.webp",
+      "alt": "Коллаж оборудования для бетонных работ",
+      "caption": "Оборудование для бетонных работ"
+    }
+  ]
+}
