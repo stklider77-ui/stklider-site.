@@ -1,0 +1,35 @@
+name: Publish STK-LIDER website updates
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site-update/trigger.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Download gallery and update page
+        run: node scripts/update-site.mjs
+      - name: Commit website changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html gallery
+          if git diff --cached --quiet; then
+            echo "No website changes to publish."
+          else
+            git commit -m "Publish 12-photo gallery, call-only buttons and contact map"
+            git push
+          fi
