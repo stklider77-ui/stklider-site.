@@ -1,0 +1,62 @@
+name: Extract STK-LIDER gallery photos
+
+on:
+  push:
+    branches:
+      - stklider77-ui-patch-1
+    paths:
+      - .github/workflows/extract-gallery.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: stklider77-ui-patch-1
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract and validate 12 photos
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+          archive = Path("STK-LIDER-12-photos.zip")
+          if not archive.is_file():
+              raise SystemExit("Source ZIP is missing")
+          target = Path("assets/gallery")
+          target.mkdir(parents=True, exist_ok=True)
+          allowed = {".jpg", ".jpeg", ".png", ".webp", ".avif"}
+          with ZipFile(archive) as z:
+              members = [m for m in z.infolist()
+                         if not m.is_dir() and Path(m.filename).suffix.lower() in allowed]
+              if len(members) != 12:
+                  raise SystemExit(f"Expected 12 photos, found {len(members)}")
+              names = set()
+              for i, member in enumerate(members, 1):
+                  suffix = Path(member.filename).suffix.lower()
+                  name = f"object-{i:02d}{suffix}"
+                  if name in names:
+                      raise SystemExit("Duplicate output filename")
+                  names.add(name)
+                  with z.open(member) as src, (target / name).open("wb") as dst:
+                      shutil.copyfileobj(src, dst)
+          if len(list(target.iterdir())) < 12:
+              raise SystemExit("Photo extraction verification failed")
+          print("Extracted and verified 12 images.")
+          PY
+      - name: Commit extracted gallery photos
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/gallery
+          if git diff --cached --quiet; then
+            echo "No new gallery files to commit."
+          else
+            git commit -m "Extract 12 project gallery photos"
+            git push origin stklider77-ui-patch-1
+          fi
