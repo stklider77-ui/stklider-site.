@@ -6,6 +6,8 @@ const OpenAI = require("openai");
 const { toFile } = require("openai/uploads");
 
 const app = express();
+// Render runs the app behind its trusted reverse proxy; honor forwarded client IPs.
+app.set("trust proxy", 1);
 const PORT = process.env.PORT || 10000;
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "https://stk-leader-pro-estimate-ai.onrender.com,https://stklider.site,https://www.stklider.site").split(",").map(x => x.trim());
 app.use(cors({ origin(origin, cb) { if (!origin || allowedOrigins.includes(origin)) return cb(null, true); cb(new Error("Origin not allowed")); } }));
