@@ -9,7 +9,125 @@ const app = express();
 const PORT = process.env.PORT || 10000;
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "https://stk-leader-pro-estimate-ai.onrender.com").split(",").map(x => x.trim());
 app.use(cors({ origin(origin, cb) { if (!origin || allowedOrigins.includes(origin)) return cb(null, true); cb(new Error("Origin not allowed")); } }));
+app.use(express.json({ limit: "32kb" }));
 app.use("/api/", rateLimit({ windowMs: 60 * 60 * 1000, limit: 12, standardHeaders: "draft-7", legacyHeaders: false }));
+
+// Customer reviews: pending by default; only approved records are public.
+let reviewPool;
+function getReviewPool() {
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not configured");
+  if (!reviewPool) {
+    const { Pool } = require("pg");
+    reviewPool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: process.env.DATABASE_URL.includes("render.com") ? { rejectUnauthorized: false } : undefined,
+      max: 3,
+      idleTimeoutMillis: 10000,
+      connectionTimeoutMillis: 8000
+    });
+  }
+  return reviewPool;
+}
+let reviewSchemaReady;
+async function ensureReviewSchema() {
+  if (!reviewSchemaReady) reviewSchemaReady = getReviewPool().query(`
+    CREATE TABLE IF NOT EXISTS stk_customer_reviews (
+      id BIGSERIAL PRIMARY KEY,
+      author_name VARCHAR(100) NOT NULL,
+      company_name VARCHAR(150),
+      work_type VARCHAR(180) NOT NULL,
+      rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      review_text TEXT NOT NULL CHECK (char_length(review_text) BETWEEN 20 AND 3000),
+      consent BOOLEAN NOT NULL DEFAULT FALSE,
+      status VARCHAR(16) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      moderated_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS stk_customer_reviews_public_idx
+      ON stk_customer_reviews (created_at DESC) WHERE status = 'approved';
+    CREATE INDEX IF NOT EXISTS stk_customer_reviews_pending_idx
+      ON stk_customer_reviews (created_at DESC) WHERE status = 'pending';
+  `);
+  return reviewSchemaReady;
+}
+function cleanReviewText(value, max) {
+  return typeof value === "string" ? value.trim().replace(/\\s+/g, " ").slice(0, max) : "";
+}
+app.get("/api/reviews", async (_req, res) => {
+  try {
+    await ensureReviewSchema();
+    const result = await getReviewPool().query(
+      "SELECT id, author_name, company_name, work_type, rating, review_text, created_at FROM stk_customer_reviews WHERE status = 'approved' ORDER BY created_at DESC LIMIT 50"
+    );
+    res.json({ ok: true, reviews: result.rows });
+  } catch (e) {
+    console.error("public reviews", e.message);
+    res.status(503).json({ error: "Отзывы временно недоступны." });
+  }
+});
+app.post("/api/reviews", async (req, res) => {
+  const name = cleanReviewText(req.body && req.body.name, 100);
+  const company = cleanReviewText(req.body && req.body.company, 150);
+  const workType = cleanReviewText(req.body && req.body.workType, 180);
+  const review = cleanReviewText(req.body && req.body.review, 3000);
+  const rating = Number(req.body && req.body.rating);
+  const consent = req.body && req.body.consent === true;
+  // Honeypot field for basic bot filtering.
+  if (req.body && req.body.website) return res.status(200).json({ ok: true, message: "Спасибо! Отзыв отправлен на проверку." });
+  if (name.length < 2 || workType.length < 2 || review.length < 20 || !Number.isInteger(rating) || rating < 1 || rating > 5 || !consent) {
+    return res.status(400).json({ error: "Проверьте имя, вид работ, оценку, текст отзыва (не менее 20 символов) и согласие на обработку и публикацию отзыва." });
+  }
+  try {
+    await ensureReviewSchema();
+    await getReviewPool().query(
+      "INSERT INTO stk_customer_reviews (author_name, company_name, work_type, rating, review_text, consent) VALUES ($1,$2,$3,$4,$5,$6)",
+      [name, company || null, workType, rating, review, consent]
+    );
+    res.status(201).json({ ok: true, message: "Спасибо! Отзыв отправлен на проверку. После модерации он появится на сайте." });
+  } catch (e) {
+    console.error("save review", e.message);
+    res.status(503).json({ error: "Не удалось сохранить отзыв. Попробуйте позже или свяжитесь с нами по телефону." });
+  }
+});
+function requireReviewAdmin(req, res, next) {
+  const token = process.env.REVIEW_ADMIN_TOKEN;
+  if (!token) return res.status(503).json({ error: "REVIEW_ADMIN_TOKEN is not configured." });
+  if (req.get("X-Review-Admin") !== token) return res.status(401).json({ error: "Неверный код администратора." });
+  next();
+}
+app.get("/api/admin/reviews", requireReviewAdmin, async (req, res) => {
+  try {
+    await ensureReviewSchema();
+    const status = ["pending", "approved", "rejected"].includes(req.query.status) ? req.query.status : "pending";
+    const result = await getReviewPool().query(
+      "SELECT id, author_name, company_name, work_type, rating, review_text, status, created_at FROM stk_customer_reviews WHERE status = $1 ORDER BY created_at DESC LIMIT 100",
+      [status]
+    );
+    res.json({ ok: true, reviews: result.rows });
+  } catch (e) {
+    console.error("admin reviews", e.message);
+    res.status(503).json({ error: "Не удалось загрузить отзывы." });
+  }
+});
+app.patch("/api/admin/reviews/:id", requireReviewAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  const status = req.body && req.body.status;
+  if (!Number.isSafeInteger(id) || id < 1 || !["approved", "rejected", "pending"].includes(status)) {
+    return res.status(400).json({ error: "Некорректный ID или статус." });
+  }
+  try {
+    await ensureReviewSchema();
+    const result = await getReviewPool().query(
+      "UPDATE stk_customer_reviews SET status = $1, moderated_at = NOW() WHERE id = $2 RETURNING id, status",
+      [status, id]
+    );
+    if (!result.rowCount) return res.status(404).json({ error: "Отзыв не найден." });
+    res.json({ ok: true, review: result.rows[0] });
+  } catch (e) {
+    console.error("moderate review", e.message);
+    res.status(503).json({ error: "Не удалось изменить статус отзыва." });
+  }
+});
 app.get("/health", (_req, res) => res.json({ ok: true, service: "STK LEADER PRO AI", model: process.env.OPENAI_MODEL || "gpt-4.1", configured: Boolean(process.env.OPENAI_API_KEY) }));
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024, files: 12 } });
 const allowed = new Set([".pdf",".xlsx",".xls",".csv",".tsv",".docx",".doc",".rtf",".txt",".md",".pptx",".ppt"]);
