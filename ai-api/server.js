@@ -10,7 +10,7 @@ const PORT = process.env.PORT || 10000;
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "https://stk-leader-pro-estimate-ai.onrender.com,https://stklider.site,https://www.stklider.site").split(",").map(x => x.trim());
 app.use(cors({ origin(origin, cb) { if (!origin || allowedOrigins.includes(origin)) return cb(null, true); cb(new Error("Origin not allowed")); } }));
 app.use(express.json({ limit: "32kb" }));
-app.use("/api/", rateLimit({ windowMs: 60 * 60 * 1000, limit: 12, standardHeaders: "draft-7", legacyHeaders: false }));
+app.use("/api/", rateLimit({ windowMs: 60 * 60 * 1000, limit: 12, standardHeaders: "draft-7", legacyHeaders: false, skip: req => req.path === "/reviews" && req.method === "GET" }));
 
 // Customer reviews: pending by default; only approved records are public.
 let reviewPool;
