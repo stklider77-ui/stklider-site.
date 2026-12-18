@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="assets/site.css"><title>Модерация отзывов — СТК-ЛИДЕР</title></head>
+<body><main class="detail-section"><div class="wrap" style="max-width:980px">
+<div class="section-kicker">ПАНЕЛЬ УПРАВЛЕНИЯ</div><h1 style="font-size:clamp(30px,5vw,46px);max-width:none">Модерация отзывов</h1>
+<p class="section-intro">Отзыв появляется на публичной странице только после одобрения.</p>
+<section class="review-panel">
+<label style="display:block;font-weight:700;margin-bottom:8px" for="adminToken">Код администратора</label>
+<input id="adminToken" type="password" autocomplete="off" placeholder="Введите REVIEW_ADMIN_TOKEN" style="width:100%;max-width:460px;padding:13px;border:1px solid #cfd7dc;border-radius:7px">
+<div style="display:flex;gap:12px;flex-wrap:wrap;margin:16px 0">
+<button class="cta" id="loadPending" type="button">Ожидают проверки</button><button class="cta" id="loadApproved" type="button">Опубликованные</button><button class="cta" id="loadRejected" type="button">Отклонённые</button>
+</div><p id="adminStatus" role="status" aria-live="polite"></p><div id="adminReviews"></div>
+</section><a href="reviews.html">← Вернуться на страницу отзывов</a>
+</div></main>
+<script>
+(() => {
+ const base="https://stk-leader-pro-ai-api.onrender.com/api/admin/reviews";
+ const token=document.getElementById("adminToken"),out=document.getElementById("adminReviews"),status=document.getElementById("adminStatus");
+ let current="pending";
+ const esc=v=>{const e=document.createElement("span");e.textContent=v==null?"":String(v);return e.innerHTML};
+ async function request(url,options={}){const r=await fetch(url,{...options,headers:{"X-Review-Admin":token.value.trim(),"Content-Type":"application/json",...(options.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.error||"Ошибка запроса");return d}
+ async function load(which){current=which;status.textContent="Загружаем…";out.innerHTML="";try{const d=await request(base+"?status="+which);status.textContent="Найдено отзывов: "+d.reviews.length;out.innerHTML=d.reviews.map(x=>'<article class="published-review" data-id="'+Number(x.id)+'"><div class="review-stars">'+"★".repeat(Number(x.rating))+"☆".repeat(5-Number(x.rating))+'</div><h3>'+esc(x.author_name)+'</h3><p class="review-meta">'+esc(x.company_name||"")+' · '+esc(x.work_type)+' · '+esc(new Date(x.created_at).toLocaleString("ru-RU"))+'</p><p>'+esc(x.review_text)+'</p><div style="display:flex;gap:10px;flex-wrap:wrap">'+(which!=="approved"?'<button class="cta" data-status="approved">Одобрить и опубликовать</button>':'')+(which!=="rejected"?'<button class="cta" data-status="rejected">Отклонить</button>':'')+'</div></article>').join("")||"<p>В этом списке пока нет отзывов.</p>";}catch(e){status.textContent=e.message}}
+ out.addEventListener("click",async e=>{const b=e.target.closest("button[data-status]");if(!b)return;const card=b.closest("[data-id]");b.disabled=true;try{await request(base+"/"+card.dataset.id,{method:"PATCH",body:JSON.stringify({status:b.dataset.status})});await load(current)}catch(err){status.textContent=err.message;b.disabled=false}});
+ document.getElementById("loadPending").onclick=()=>load("pending");document.getElementById("loadApproved").onclick=()=>load("approved");document.getElementById("loadRejected").onclick=()=>load("rejected");
+})();
+</script></body></html>
