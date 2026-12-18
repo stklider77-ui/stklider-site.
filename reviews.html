@@ -44,11 +44,63 @@
 <article class="content-card"><span class="number">ПУБЛИКАЦИЯ</span><h3>Только реальные отзывы</h3><p>Мы не размещаем вымышленные отзывы. Перед публикацией проверяем обращение и используем указанные сведения только с вашего согласия.</p></article>
 <article class="content-card"><span class="number">ОБРАТНАЯ СВЯЗЬ</span><h3>Можно приложить детали</h3><p>Укажите компанию и объект, если готовы поделиться этой информацией. Контакт нужен только для уточнения отзыва.</p></article>
 </div>
-<div class="callout review-form-wrap"><h2>Форма отзыва</h2><p>Заполните форму. Отзыв будет отправлен компании на рассмотрение. Публикация возможна только после проверки и с вашего согласия.</p><div class="review-form call-instead">
-  <h2>Хотите поделиться отзывом?</h2>
-  <p>Пока онлайн-отправка отзывов недоступна. Позвоните нам по указанному номеру, чтобы передать отзыв и контактные данные для уточнения.</p>
-  <a class="cta" href="tel:+79670088818">Позвонить: +7 (967) 008-88-18</a>
-</div></div><div class="callout"><h2>Хотите поделиться отзывом?</h2><p>Свяжитесь с нами по телефону. Обсудим ваш опыт сотрудничества и возможность публикации отзыва с вашего согласия.</p><a class="cta" href="tel:+79670088818">Позвонить: +7 (967) 008-88-18</a></div>
+<section class="review-panel" aria-labelledby="review-form-title">
+  <h2 id="review-form-title">Оставить отзыв</h2>
+  <p>Заполните форму. Отзыв сохранится и поступит на модерацию. На сайте публикуются только проверенные отзывы с вашего согласия.</p>
+  <form id="reviewForm" class="review-form">
+    <div class="review-fields">
+      <label>Ваше имя *<input name="name" type="text" minlength="2" maxlength="100" autocomplete="name" required placeholder="Как к вам обращаться"></label>
+      <label>Компания <span>(необязательно)</span><input name="company" type="text" maxlength="150" autocomplete="organization" placeholder="Название компании"></label>
+      <label class="review-wide">Какие работы выполняла СТК-ЛИДЕР? *<input name="workType" type="text" minlength="2" maxlength="180" required placeholder="Например, устройство бетонного пола"></label>
+      <label>Ваша оценка *<select name="rating" required><option value="">Выберите оценку</option><option value="5">★★★★★ — Отлично</option><option value="4">★★★★☆ — Хорошо</option><option value="3">★★★☆☆ — Удовлетворительно</option><option value="2">★★☆☆☆ — Плохо</option><option value="1">★☆☆☆☆ — Очень плохо</option></select></label>
+      <label class="review-wide">Ваш отзыв *<textarea name="review" minlength="20" maxlength="3000" rows="6" required placeholder="Расскажите о ходе работ, качестве и результате (не менее 20 символов)"></textarea></label>
+      <label class="review-honeypot" aria-hidden="true">Не заполняйте это поле<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+    </div>
+    <label class="review-consent"><input name="consent" type="checkbox" required><span>Согласен(на) на обработку указанных данных и публикацию моего отзыва после проверки.</span></label>
+    <button class="cta review-submit" type="submit">Отправить отзыв</button>
+    <p id="reviewStatus" class="review-status" role="status" aria-live="polite"></p>
+  </form>
+</section>
+<section class="review-published" aria-labelledby="published-title"><h2 id="published-title">Опубликованные отзывы</h2><div id="publishedReviews"><p>Загружаем отзывы…</p></div></section>
+<script>
+(() => {
+  const api = "https://stk-leader-pro-ai-api.onrender.com/api";
+  const list = document.getElementById("publishedReviews");
+  const form = document.getElementById("reviewForm");
+  const status = document.getElementById("reviewStatus");
+  function safe(value) { const el = document.createElement("span"); el.textContent = value == null ? "" : String(value); return el.innerHTML; }
+  async function loadReviews() {
+    try {
+      const response = await fetch(api + "/reviews");
+      if (!response.ok) throw new Error("Сервис временно недоступен");
+      const data = await response.json();
+      if (!data.reviews.length) { list.innerHTML = "<p>Пока опубликованных отзывов нет. Вы можете стать первым.</p>"; return; }
+      list.innerHTML = data.reviews.map(r => '<article class="published-review"><div class="review-stars" aria-label="Оценка: '+Number(r.rating)+' из 5">'+ "★".repeat(Number(r.rating)) + "☆".repeat(5-Number(r.rating)) +'</div><h3>'+safe(r.author_name)+'</h3><p class="review-meta">'+safe(r.company_name || "")+(r.company_name ? " · " : "")+safe(r.work_type)+'</p><p>'+safe(r.review_text)+'</p></article>').join("");
+    } catch (_) { list.innerHTML = "<p>Не удалось загрузить отзывы. Попробуйте обновить страницу позже.</p>"; }
+  }
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    status.textContent = "Отправляем отзыв…";
+    status.className = "review-status";
+    const data = new FormData(form);
+    const payload = Object.fromEntries(data.entries());
+    payload.rating = Number(payload.rating);
+    payload.consent = data.get("consent") === "on";
+    try {
+      const response = await fetch(api + "/reviews", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Не удалось отправить отзыв.");
+      form.reset();
+      status.textContent = result.message;
+      status.classList.add("success");
+    } catch (error) {
+      status.textContent = error.message || "Ошибка отправки. Позвоните нам: +7 (967) 008-88-18.";
+      status.classList.add("error");
+    }
+  });
+  loadReviews();
+})();
+</script>
 </div></section>
 </main>
 <footer><div class="wrap foot"><span>© ООО «СТК-ЛИДЕР»</span><span>Бетонные и промышленные полы</span><span>Московская область, г. Одинцово, ул. Западная, д. 22, стр. 3 · <a href="https://yandex.ru/maps/?rtext=~Московская%20область%2C%20Одинцово%2C%20ул.%20Западная%2C%2022с3&amp;rtt=auto" target="_blank" rel="noopener noreferrer">Посмотреть на карте</a></span><a href="tel:+79670088818">+7 (967) 008-88-18</a><a href="mailto:stk-lider@list.ru">stk-lider@list.ru</a></div></footer>
