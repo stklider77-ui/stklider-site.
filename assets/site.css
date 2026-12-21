@@ -37,3 +37,21 @@ a.cta:focus-visible,button:focus-visible,.btn:focus-visible,.page-links a:focus-
 .photo-gallery-note{margin:8px 0 0;color:#7a858c;font-size:12px;line-height:1.55}
 @media(max-width:900px){.photo-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.photo-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.photo-card figcaption{padding:8px;font-size:11px}}
+
+
+/* Единый стиль интерактивных элементов сайта */
+nav a{display:inline-flex;align-items:center;min-height:42px;padding:8px 0;color:#f2f4f5;font-weight:700;text-decoration:none;transition:color .18s ease}
+nav a:hover,nav a:focus-visible{color:var(--orange,#f59a00)}
+footer a,.foot a{color:#ffb12b!important;font-weight:700;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;transition:color .18s ease}
+footer a:hover,.foot a:hover{color:#ffd27a!important}
+.page-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.page-links a,.section-action a,.callout a,.content-card a,.detail-card a,.service a,.project-info a{
+display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:11px 18px;
+border:1px solid #f59a00;border-radius:8px;background:#f59a00;color:#171717!important;
+font-weight:800;text-decoration:none!important;transition:background .18s ease,border-color .18s ease,transform .18s ease
+}
+.page-links a:hover,.section-action a:hover,.callout a:hover,.content-card a:hover,.detail-card a:hover,.service a:hover,.project-info a:hover{
+background:#e18b00;border-color:#e18b00;transform:translateY(-1px)
+}
+a:focus-visible,button:focus-visible{outline:3px solid rgba(245,154,0,.42);outline-offset:3px}
+@media(max-width:720px){nav{gap:16px}nav a{min-height:38px;white-space:nowrap}}
