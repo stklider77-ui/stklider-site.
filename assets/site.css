@@ -13,3 +13,27 @@ header{position:sticky;top:0;z-index:5;background:#10161c;color:#fff;border-bott
 
 /* Footer map link */
 .foot a[href*="yandex.ru/maps"]{color:#f5a000;text-decoration:underline;text-underline-offset:3px}
+
+/* Unified CTA system and 12-photo gallery */
+:root{--cta-color:#f59a00;--cta-text:#171717}
+a.cta,.cta,button,.btn,.page-links a,.callout a.cta,.section-action a{
+ display:inline-flex!important;align-items:center;justify-content:center;gap:8px;
+ min-height:46px;padding:13px 22px!important;border:1px solid var(--cta-color)!important;
+ border-radius:8px!important;background:var(--cta-color)!important;color:var(--cta-text)!important;
+ font:700 14px/1.2 Arial,Helvetica,sans-serif!important;text-decoration:none!important;
+ box-shadow:none!important;transition:background .18s ease,border-color .18s ease,transform .18s ease;
+ cursor:pointer;white-space:normal;
+}
+a.cta:hover,.cta:hover,button:hover,.btn:hover,.page-links a:hover,.callout a.cta:hover,.section-action a:hover{
+ background:#e18b00!important;border-color:#e18b00!important;color:#171717!important;transform:translateY(-1px);
+}
+a.cta:focus-visible,button:focus-visible,.btn:focus-visible,.page-links a:focus-visible{outline:3px solid rgba(245,154,0,.35)!important;outline-offset:3px}
+.photo-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:28px 0}
+.photo-card{margin:0;overflow:hidden;border-radius:10px;background:#fff;border:1px solid #e1e5e8;box-shadow:0 6px 20px rgba(20,35,45,.07)}
+.photo-card a{display:block;overflow:hidden;background:#e8ecee}
+.photo-card img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;transition:transform .25s ease}
+.photo-card a:hover img{transform:scale(1.035)}
+.photo-card figcaption{padding:10px 12px;color:#53616a;font-size:12px;font-weight:700}
+.photo-gallery-note{margin:8px 0 0;color:#7a858c;font-size:12px;line-height:1.55}
+@media(max-width:900px){.photo-gallery{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.photo-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.photo-card figcaption{padding:8px;font-size:11px}}
