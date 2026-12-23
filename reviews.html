@@ -21,7 +21,19 @@
 </script>
 <!-- /Yandex.Metrika counter -->
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-</head>
+<style>
+.review-rating{border:0;padding:0;margin:0;min-width:0}
+.review-rating legend{font-weight:700;margin-bottom:10px}
+.rating-stars{display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:7px;width:max-content}
+.rating-stars input{position:absolute;opacity:0;width:1px;height:1px}
+.rating-stars label{font-size:38px;line-height:1.2;color:#c5cbd1;cursor:pointer;transition:color .15s ease}
+.rating-stars label:hover,.rating-stars label:hover~label,.rating-stars input:checked~label{color:#f2a900}
+.rating-stars input:focus-visible+label{outline:2px solid #14283f;outline-offset:3px;border-radius:4px}
+.rating-hint,.review-text-label small{display:block;color:#68737d;font-size:13px;margin-top:7px}
+.review-text-label textarea{display:block;width:100%;height:190px;min-height:190px;max-height:190px;resize:none;overflow-y:auto;box-sizing:border-box;line-height:1.5;padding:14px}
+.review-text-label textarea:focus{outline:2px solid #e6a323;outline-offset:1px}
+</style>
+\n</head>
 <body>
 <!-- Yandex.Metrika counter -->
 <noscript><div><img src="https://mc.yandex.ru/watch/115160526" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
@@ -53,8 +65,18 @@
       <label>Ваше имя *<input name="name" type="text" minlength="2" maxlength="100" autocomplete="name" required placeholder="Как к вам обращаться"></label>
       <label>Компания <span>(необязательно)</span><input name="company" type="text" maxlength="150" autocomplete="organization" placeholder="Название компании"></label>
       <label class="review-wide">Какие работы выполняла СТК-ЛИДЕР? *<input name="workType" type="text" minlength="2" maxlength="180" required placeholder="Например, устройство бетонного пола"></label>
-      <label>Ваша оценка *<select name="rating" required><option value="">Выберите оценку</option><option value="5">★★★★★ — Отлично</option><option value="4">★★★★☆ — Хорошо</option><option value="3">★★★☆☆ — Удовлетворительно</option><option value="2">★★☆☆☆ — Плохо</option><option value="1">★☆☆☆☆ — Очень плохо</option></select></label>
-      <label class="review-wide">Ваш отзыв *<textarea name="review" minlength="20" maxlength="3000" rows="6" required placeholder="Расскажите о ходе работ, качестве и результате (не менее 20 символов)"></textarea></label>
+      <fieldset class="review-rating review-wide">
+        <legend>Ваша оценка *</legend>
+        <div class="rating-stars" role="radiogroup" aria-label="Оценка от 1 до 5">
+          <input id="rating-5" type="radio" name="rating" value="5" required><label for="rating-5" title="Отлично">★</label>
+          <input id="rating-4" type="radio" name="rating" value="4"><label for="rating-4" title="Хорошо">★</label>
+          <input id="rating-3" type="radio" name="rating" value="3"><label for="rating-3" title="Удовлетворительно">★</label>
+          <input id="rating-2" type="radio" name="rating" value="2"><label for="rating-2" title="Плохо">★</label>
+          <input id="rating-1" type="radio" name="rating" value="1"><label for="rating-1" title="Очень плохо">★</label>
+        </div>
+        <small class="rating-hint">Нажмите на звёзды, чтобы поставить оценку</small>
+      </fieldset>
+      <label class="review-wide review-text-label">Текст отзыва *<textarea name="review" minlength="20" maxlength="3000" rows="7" required placeholder="Напишите здесь ваш отзыв: какие работы выполнялись, как прошёл процесс и довольны ли вы результатом. Минимум 20 символов."></textarea><small>От 20 до 3000 символов. Размер поля фиксированный — прокрутка появится автоматически.</small></label>
       <label class="review-honeypot" aria-hidden="true">Не заполняйте это поле<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
     </div>
     <label class="review-consent"><input name="consent" type="checkbox" required><span>Согласен(на) на обработку указанных данных и публикацию моего отзыва после проверки.</span></label>
